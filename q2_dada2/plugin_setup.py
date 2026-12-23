@@ -446,12 +446,8 @@ _CCS_DESCRIPTION = ('This method denoises single-end Pacbio CCS sequences, '
                     'https://github.com/benjjneb/LRASManuscript')
 
 if _CCS_HIDDEN:
-    @functools.wraps(q2_dada2.denoise_ccs)
-    def _denoise_ccs(*args, **kwargs):
-        return q2_dada2.denoise_ccs(*args, **kwargs)
-    _denoise_ccs.__name__ = _denoise_ccs.__qualname__ = '_denoise_ccs'
+    q2_dada2.denoise_ccs.__name__ = '_denoise_ccs'
 
-    _ccs_function = _denoise_ccs
     _CCS_DESCRIPTION += (
         '\n\nNOTE: This action is hidden on this platform '
         f'({platform.machine()}). dada2 only uses its SSE (x86) code paths '
@@ -462,11 +458,9 @@ if _CCS_HIDDEN:
         'x86 for the same input and parameters. '
         'It is not yet known which result is correct. See: '
         'https://github.com/benjjneb/dada2/issues/2240 for more details.')
-else:
-    _ccs_function = q2_dada2.denoise_ccs
 
 plugin.methods.register_function(
-    function=_ccs_function,
+    function=q2_dada2.denoise_ccs,
     inputs={'demultiplexed_seqs': SampleData[SequencesWithQuality]},
     parameters={'front': qiime2.plugin.Str,
                 'adapter': qiime2.plugin.Str,
