@@ -28,6 +28,7 @@ from q2_types.feature_data import LinkedDNA
 from q2_dada2 import denoise_single, denoise_paired, denoise_pyro, denoise_ccs
 from q2_dada2._dada_stats._visualizer import plot_base_transitions
 from q2_dada2._run_dada import _ReadPaths, _prepare_paired_reads
+from q2_dada2.plugin_setup import _CCS_HIDDEN
 
 
 def _sort_seqs(seqs):
@@ -727,6 +728,11 @@ class TestDenoiseCCS(TestPluginBase):
         self.demux_seqs = SingleLanePerSampleSingleEndFastqDirFmt(
             self.get_data_path('sample_seqs_ccs'), 'r')
 
+    # denoise-ccs output differs between dada2's SSE (x86) and non-SSE
+    # code paths, and the action is hidden on non-x86 machines until that
+    # is resolved. See: https://github.com/benjjneb/dada2/issues/2240
+    @unittest.skipIf(_CCS_HIDDEN, 'denoise-ccs output differs on non-x86; '
+                     'see https://github.com/benjjneb/dada2/issues/2240')
     def test_default(self):
         with open(self.get_data_path('expected/ccs-default.tsv')) as fh:
             exp_table = biom.Table.from_tsv(fh, None, None, lambda x: x)

@@ -5,7 +5,9 @@
 #
 # The full license is in the file LICENSE, distributed with this software.
 # ----------------------------------------------------------------------------
+import functools
 import importlib
+import platform
 
 import qiime2.plugin
 from q2_types.per_sample_sequences import (
@@ -428,8 +430,43 @@ plugin.methods.register_function(
     description='This method denoises single-end pyrosequencing sequences, '
                 'dereplicates them, and filters chimeras.'
 )
+# dada2 only uses its SSE code paths on x86; on every other architecture
+# (e.g. arm) it sets SSE=0. The SSE and non-SSE k-mer distance functions
+# (`kord_dist_SSEi` vs `kord_dist`) currently disagree for sequence pairs
+# of differing lengths, which changes denoise-ccs' output (due to the high
+# number of insertions/deletions in long-read data). Until that is resolved,
+# denoise-ccs is registered as a hidden action (`_denoise_ccs`) on non-x86
+# machines and its description notes why.
+# See: https://github.com/benjjneb/dada2/issues/2240
+_CCS_HIDDEN = platform.machine() not in ('x86_64', 'AMD64')
+
+_CCS_DESCRIPTION = ('This method denoises single-end Pacbio CCS sequences, '
+                    'dereplicates them, and filters chimeras. '
+                    'Tutorial and workflow: '
+                    'https://github.com/benjjneb/LRASManuscript')
+
+if _CCS_HIDDEN:
+    @functools.wraps(q2_dada2.denoise_ccs)
+    def _denoise_ccs(*args, **kwargs):
+        return q2_dada2.denoise_ccs(*args, **kwargs)
+    _denoise_ccs.__name__ = _denoise_ccs.__qualname__ = '_denoise_ccs'
+
+    _ccs_function = _denoise_ccs
+    _CCS_DESCRIPTION += (
+        '\n\nNOTE: This action is hidden on this platform '
+        f'({platform.machine()}). dada2 only uses its SSE (x86) code paths '
+        'on x86 machines, and its SSE and non-SSE k-mer distance calculations '
+        'currently disagree for sequence pairs of differing lengths. '
+        'As a result, the feature table, representative sequences and '
+        'denoising stats produced here can differ from those produced on '
+        'x86 for the same input and parameters. '
+        'It is not yet known which result is correct. See: '
+        'https://github.com/benjjneb/dada2/issues/2240 for more details.')
+else:
+    _ccs_function = q2_dada2.denoise_ccs
+
 plugin.methods.register_function(
-    function=q2_dada2.denoise_ccs,
+    function=_ccs_function,
     inputs={'demultiplexed_seqs': SampleData[SequencesWithQuality]},
     parameters={'front': qiime2.plugin.Str,
                 'adapter': qiime2.plugin.Str,
@@ -564,10 +601,7 @@ plugin.methods.register_function(
         'base_transition_stats': BASE_TRANSITION_STATS_DESCRIPTION,
     },
     name='Denoise and dereplicate single-end Pacbio CCS',
-    description='This method denoises single-end Pacbio CCS sequences, '
-                'dereplicates them, and filters chimeras. '
-                'Tutorial and workflow: '
-                'https://github.com/benjjneb/LRASManuscript',
+    description=_CCS_DESCRIPTION,
     citations=[citations['callahan2019dada2ccs']]
 )
 
