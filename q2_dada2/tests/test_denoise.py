@@ -728,7 +728,7 @@ class TestDenoisePyro(TestPluginBase):
 # until we know which method produces the desired output, this test is updated
 # to compare against the differing tables per platform/SSE code path
 # See: https://github.com/benjjneb/dada2/issues/2240
-if platform.machine() in ('x86_64', 'AMD64'):
+if platform.machine().lower() in ('x86_64', 'amd64'):
     _CCS_DEFAULT_EXPECTED = 'expected/ccs-default'
 else:
     _CCS_DEFAULT_EXPECTED = 'expected/ccs-default-arm64'
