@@ -8,7 +8,6 @@
 
 import os
 import re
-import platform
 import unittest
 import tempfile
 from pathlib import Path
@@ -720,20 +719,6 @@ class TestDenoisePyro(TestPluginBase):
         denoise_pyro(self.demux_seqs, 100, max_len=160)
 
 
-# dada2 only uses its SSE code paths on x86; on every other architecture
-# (i.e. arm) it sets SSE=0. The SSE and non-SSE k-mer distance functions
-# (`kord_dist_SSEi` vs `kord_dist`) currently disagree for reads of different
-# lengths, which changes the denoise-ccs output for the default test below.
-# Differing tables were produced using a minimal dada2 & R conda environment;
-# until we know which method produces the desired output, this test is updated
-# to compare against the differing tables per platform/SSE code path
-# See: https://github.com/benjjneb/dada2/issues/2240
-if platform.machine() in ('x86_64', 'AMD64'):
-    _CCS_DEFAULT_EXPECTED = 'expected/ccs-default'
-else:
-    _CCS_DEFAULT_EXPECTED = 'expected/ccs-default-arm64'
-
-
 class TestDenoiseCCS(TestPluginBase):
     package = 'q2_dada2.tests'
 
@@ -743,12 +728,12 @@ class TestDenoiseCCS(TestPluginBase):
             self.get_data_path('sample_seqs_ccs'), 'r')
 
     def test_default(self):
-        with open(self.get_data_path(f'{_CCS_DEFAULT_EXPECTED}.tsv')) as fh:
+        with open(self.get_data_path('expected/ccs-default.tsv')) as fh:
             exp_table = biom.Table.from_tsv(fh, None, None, lambda x: x)
 
         exp_rep_seqs = list(
             skbio.io.read(
-                self.get_data_path(f'{_CCS_DEFAULT_EXPECTED}.fasta'),
+                self.get_data_path('expected/ccs-default.fasta'),
                 'fasta',
                 constructor=skbio.DNA
             )
@@ -758,10 +743,10 @@ class TestDenoiseCCS(TestPluginBase):
             del seq.metadata['description']
 
         exp_md = qiime2.Metadata.load(
-            self.get_data_path(f'{_CCS_DEFAULT_EXPECTED}-stats.tsv')
+            self.get_data_path('expected/ccs-default-stats.tsv')
         )
         exp_error_md = qiime2.Metadata.load(
-            self.get_data_path(f'{_CCS_DEFAULT_EXPECTED}-error-stats.tsv'))
+            self.get_data_path('expected/ccs-default-error-stats.tsv'))
 
         table, rep_seqs, read_stats_md, error_model_md = denoise_ccs(
             self.demux_seqs, front="AGRGTTYGATYMTGGCTCAG"
