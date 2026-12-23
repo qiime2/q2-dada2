@@ -438,7 +438,7 @@ plugin.methods.register_function(
 # denoise-ccs is registered as a hidden action (`_denoise_ccs`) on non-x86
 # machines and its description notes why.
 # See: https://github.com/benjjneb/dada2/issues/2240
-_CCS_HIDDEN = platform.machine() not in ('x86_64', 'AMD64')
+_CCS_HIDDEN = platform.machine().lower() not in ('x86_64', 'amd64')
 
 _CCS_DESCRIPTION = ('This method denoises single-end Pacbio CCS sequences, '
                     'dereplicates them, and filters chimeras. '
